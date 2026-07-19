@@ -9,10 +9,8 @@ import React from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { createClerkClient } from '@clerk/backend'
 import { TipTap } from '@/components/TipTap'
-import TipTapMenuBar from '@/components/TipTapMenuBar';
 import { DeleteButton } from '@/components/DeleteButton';
 import Animate from "@/components/Animate";
-import ShinyText from '@/components/ShinyText';
 
 
 
@@ -58,8 +56,6 @@ const NotebookPage = async (props: Props) => {
   }
 
   const note = notes[0]
-
-  console.log("CLERK_SECRET_KEY:", process.env.CLERK_SECRET_KEY);
 
   return (
     <Animate>

@@ -1,0 +1,36 @@
+# Render Blueprint. Config lives in git, not in a dashboard.
+# Full runbook: docs/DEPLOYMENT.md
+
+services:
+  - type: web
+    name: noteflow-ai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    rootDir: ai-service
+    # starter (512MB) is only viable with int8 ONNX models. On fp32 PyTorch
+    # this needs standard (2GB) or it OOMs on first request. See DEPLOYMENT.md.
+    plan: starter
+    region: oregon
+    healthCheckPath: /healthz
+    # Deliberate: a deploy drops the in-memory BM25 index (and the vectors, if
+    # the store has no persistent disk). Deploys should be a decision, not a
+    # side effect of pushing a docs change.
+    autoDeploy: false
+    envVars:
+      - key: INTERNAL_TOKEN
+        generateValue: true      # copy the generated value into Vercel
+      - key: DATABASE_URL
+        sync: false              # set in dashboard; never in git
+      - key: LANGFUSE_PUBLIC_KEY
+        sync: false
+      - key: LANGFUSE_SECRET_KEY
+        sync: false
+      - key: LANGFUSE_HOST
+        value: https://cloud.langfuse.com
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: RETRIEVAL_CONFIG_PATH
+        value: /app/config/retrieval.yaml
+      - key: LOG_LEVEL
+        value: INFO

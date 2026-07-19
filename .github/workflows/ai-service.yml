@@ -1,0 +1,40 @@
+name: ai-service
+
+on:
+  push:
+    paths: ["ai-service/**", ".github/workflows/ai-service.yml"]
+  pull_request:
+    paths: ["ai-service/**", ".github/workflows/ai-service.yml"]
+
+defaults:
+  run:
+    working-directory: ai-service
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -e ".[dev]"
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Format
+        run: ruff format --check .
+
+      - name: Typecheck
+        run: mypy app
+
+      - name: Test
+        run: pytest -q
+        env:
+          INTERNAL_TOKEN: ci-token
+          DATABASE_URL: postgresql://ci/ci

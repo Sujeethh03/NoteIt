@@ -1,0 +1,43 @@
+# Single source of truth for retrieval knobs. No magic numbers in application code.
+#
+# Changing anything here means running the eval:
+#   python -m eval.run --config eval/configs/hybrid_rerank.yaml
+#
+# Every change should land in the PROGRESS.md decisions log with the
+# recall@10 delta that justified it.
+
+retrieval:
+  bm25_top_n: 50
+  dense_top_n: 50
+  rrf_k: 60
+  rerank_top_n: 20
+  final_top_k: 5
+  # Applied to sigmoid(reranker logit), NOT the raw score -- bge-reranker
+  # emits unbounded logits. Calibrate on the negative-query slice.
+  rerank_score_threshold: 0.35
+
+embeddings:
+  model: BAAI/bge-small-en-v1.5
+  batch_size: 32
+  normalize: true
+
+reranker:
+  model: BAAI/bge-reranker-base
+  batch_size: 16
+
+chunking:
+  target_tokens: 300
+  overlap_tokens: 40
+  strategy: sentence-aware
+
+# Used by the ingestion nodes (Phase 2) and chat answering (Phase 5).
+# Retrieval itself makes no LLM calls.
+llm:
+  provider: openai
+  # Classification and extraction are structured-output tasks on short inputs;
+  # the small model is enough and keeps a public demo affordable. Revisit only
+  # if extraction accuracy shows up as an eval failure.
+  model: gpt-4o-mini
+  temperature: 0.0
+  max_retries: 3
+  timeout_s: 30

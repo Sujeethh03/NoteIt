@@ -1,0 +1,51 @@
+# Local development only. Nothing here deploys to Render -- production topology
+# is in render.yaml. See DEPLOYMENT.md.
+
+services:
+  ai-service:
+    build: .
+    ports: ["8000:8000"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://ai:ai@postgres:5432/ai_service
+    volumes:
+      - ./app:/app/app          # hot reload
+      - ./config:/app/config
+      - hf-cache:/models        # avoids re-downloading weights on every rebuild
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ai
+      POSTGRES_PASSWORD: ai
+      POSTGRES_DB: ai_service
+    ports: ["5433:5432"]        # 5433 to avoid clashing with a local Postgres
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai -d ai_service"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Enable once the vector store decision is made (DEPLOYMENT.md).
+  # If pgvector on Neon wins, delete this and add the extension to postgres above.
+  chroma:
+    image: chromadb/chroma:latest
+    ports: ["8001:8000"]
+    volumes: [chromadata:/chroma/chroma]
+    profiles: [chroma]
+
+  # Phase 2 retry queue. Not needed before then.
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    profiles: [queue]
+
+volumes:
+  pgdata: {}
+  chromadata: {}
+  hf-cache: {}

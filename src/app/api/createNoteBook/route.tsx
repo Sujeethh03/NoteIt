@@ -4,7 +4,6 @@ import { generateImagePrompt } from "@/lib/openai";
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { redirect } from "next/navigation";
 export const runtime="edge";
 
 export async function POST(req: Request) {
@@ -40,7 +39,7 @@ export async function POST(req: Request) {
     );
 
     if (notes.length !== 1) {
-      return redirect("/dashboard");
+      return NextResponse.json({ message: "Failed to create notebook" }, { status: 500 });
     }
 
     return NextResponse.json({ note_id: note_ids[0].insertedId });
